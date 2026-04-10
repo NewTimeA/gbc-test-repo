@@ -26,11 +26,12 @@ def upload_batch(orders: list) -> dict:
         },
     )
     response.raise_for_status()
+
     return response.json()
 
 
 def main():
-    if not API_KEY or API_KEY == "your_api_key_here":
+    if not API_KEY:
         raise ValueError("RETAIL_API_KEY не задан в .env")
 
     orders = load_orders("mock-orders.json")
