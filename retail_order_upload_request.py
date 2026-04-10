@@ -8,10 +8,10 @@ load_dotenv()
 API_KEY = os.getenv("RETAIL_API_KEY")
 BASE_URL = os.getenv("RETAIL_SITE_DOMAIN", "").rstrip("/")
 UPLOAD_PATH = os.getenv("RETAIL_API_ORDER_UPLOAD_PATH", "api/v5/orders/upload")
+RETAIL_SITE_CODE=os.getenv("RETAIL_SITE_CODE")
 
 UPLOAD_URL = f"{BASE_URL}/{UPLOAD_PATH}"
 BATCH_SIZE = 50
-
 
 def load_orders(filepath: str) -> list:
     with open(filepath, "r", encoding="utf-8") as f:
@@ -20,9 +20,10 @@ def load_orders(filepath: str) -> list:
 def upload_batch(orders: list) -> dict:
     response = requests.post(
         UPLOAD_URL,
+        params={"apiKey": API_KEY},
         data={
-            "apiKey": API_KEY,
             "orders": json.dumps(orders, ensure_ascii=False),
+            "site": RETAIL_SITE_CODE,
         },
     )
     response.raise_for_status()
@@ -37,6 +38,11 @@ def main():
     orders = load_orders("mock-orders.json")
     print(f"Загружено заказов из файла: {len(orders)}")
 
+    for idx, order in enumerate(orders, start=1):
+        order["orderType"] = "main"
+        if "externalId" not in order:
+            order["externalId"] = f"nova-{idx:04d}"
+
     for i in range(0, len(orders), BATCH_SIZE):
         batch = orders[i : i + BATCH_SIZE]
         batch_num = i // BATCH_SIZE + 1
@@ -47,8 +53,6 @@ def main():
         if result.get("success"):
             uploaded = result.get("uploadedOrders", [])
             print(f"  Успешно загружено: {len(uploaded)} заказов")
-            for order in uploaded:
-                print(f"  - ID {order.get('id')}, номер {order.get('externalId')}")
         else:
             error = result.get("errorMsg", "Неизвестная ошибка")
             errors = result.get("errors", {})
