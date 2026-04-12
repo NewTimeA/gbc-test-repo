@@ -1,30 +1,26 @@
-from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message
-from aiogram.filters import CommandStart
-from dotenv import load_dotenv
 import asyncio
 import os
+import requests
+from datetime import datetime
+from aiogram import Bot
+from dotenv import load_dotenv
 
 load_dotenv()
 
-BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
+BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+CRM_BASE_URL = os.getenv("RETAIL_SITE_DOMAIN", "").rstrip("/")
+CRM_KEY = os.getenv("RETAIL_API_KEY")
+
+THRESHOLD = 50000
+POLL_INTERVAL = 30
 
 if not BOT_TOKEN:
-    raise ValueError('Апи токен бота не был задан')
+    raise ValueError("TELEGRAM_BOT_TOKEN не задан в .env")
+if not CHAT_ID:
+    raise ValueError("TELEGRAM_CHAT_ID не задан в .env")
+if not CRM_BASE_URL or not CRM_KEY:
+    raise ValueError("RETAIL_SITE_DOMAIN или RETAIL_API_KEY не заданы в .env")
 
 bot = Bot(token=BOT_TOKEN)
-dp = Dispatcher()
-
-@dp.message(CommandStart())
-async def start(message: Message):
-    await message.answer(f"Привет, {message.from_user.first_name}! Я твой бот.")
-
-@dp.message(F.text)
-async def echo(message: Message):
-    await message.answer(f"Ты написал: {message.text}")
-
-async def main():
-    print("Бот запущен!")
-    await dp.start_polling(bot)
-
-asyncio.run(main())
+last_check = datetime.now()
