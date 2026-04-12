@@ -7,10 +7,9 @@ load_dotenv()
 
 API_KEY = os.getenv("RETAIL_API_KEY")
 BASE_URL = os.getenv("RETAIL_SITE_DOMAIN", "").rstrip("/")
-UPLOAD_PATH = os.getenv("RETAIL_API_ORDER_UPLOAD_PATH", "api/v5/orders/upload")
 RETAIL_SITE_CODE=os.getenv("RETAIL_SITE_CODE")
 
-UPLOAD_URL = f"{BASE_URL}/{UPLOAD_PATH}"
+UPLOAD_URL = f"{BASE_URL}/api/v5/orders/upload"
 BATCH_SIZE = 50
 
 def load_orders(filepath: str) -> list:
