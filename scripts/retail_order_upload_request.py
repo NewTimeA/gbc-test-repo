@@ -34,7 +34,7 @@ def main():
     if not API_KEY:
         raise ValueError("RETAIL_API_KEY не задан в .env")
 
-    orders = load_orders("mock-orders.json")
+    orders = load_orders("../mock-orders.json")
     print(f"Загружено заказов из файла: {len(orders)}")
 
     for idx, order in enumerate(orders, start=1):
