@@ -24,3 +24,35 @@ if not CRM_BASE_URL or not CRM_KEY:
 
 bot = Bot(token=BOT_TOKEN)
 last_check = datetime.now()
+
+
+def fetch_new_orders(since: datetime) -> list:
+    response = requests.get(
+        f"{CRM_BASE_URL}/api/v5/orders/history",
+        params={
+            "apiKey": CRM_KEY,
+            "filter[startDate]": since.strftime("%Y-%m-%d %H:%M:%S"),
+        },
+    )
+    response.raise_for_status()
+    data = response.json()
+
+    if not data.get("success"):
+        raise RuntimeError(data.get("errorMsg", "Ошибка запроса к RetailCRM"))
+
+    new_orders = []
+    seen_ids = set()
+
+    for change in data.get("history", []):
+        if change.get("field") != "status":
+            continue
+        if change.get("newValue", {}).get("code") != "new":
+            continue
+
+        order = change.get("order", {})
+        order_id = order.get("id")
+        if order_id and order_id not in seen_ids:
+            seen_ids.add(order_id)
+            new_orders.append(order)
+
+    return new_orders
