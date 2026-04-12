@@ -56,3 +56,36 @@ def fetch_new_orders(since: datetime) -> list:
             new_orders.append(order)
 
     return new_orders
+
+
+async def check_orders():
+    global last_check
+
+    since = last_check
+    last_check = datetime.now()
+
+    orders = await asyncio.to_thread(fetch_new_orders, since)
+
+    for order in orders:
+        total = float(order.get("totalSumm", 0))
+        if total < THRESHOLD:
+            continue
+
+        text = (
+            f"Крупный заказ!\n"
+            f"Клиент: {order.get('firstName', '')} {order.get('lastName', '')}\n"
+            f"Сумма: {total:,.0f} тенге\n"
+            f"Телефон: {order.get('phone', 'не указан')}"
+        )
+        await bot.send_message(CHAT_ID, text)
+
+async def main():
+    print("Мониторинг запущен!")
+    while True:
+        try:
+            await check_orders()
+        except Exception as e:
+            print(f"Ошибка: {e}")
+        await asyncio.sleep(POLL_INTERVAL)
+
+asyncio.run(main())
